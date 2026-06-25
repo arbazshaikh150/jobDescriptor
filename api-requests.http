@@ -1,0 +1,16 @@
+@host = http://localhost:8080
+@taskId = 1
+
+### Create a task
+POST {{host}}/tasks
+Content-Type: text/plain
+
+print("Hello from IntelliJ HTTP Client")
+
+### Get task by id
+GET {{host}}/tasks/{{taskId}}
+Accept: application/json
+
+### Get task status by id
+GET {{host}}/tasks/{{taskId}}/status
+Accept: application/json
