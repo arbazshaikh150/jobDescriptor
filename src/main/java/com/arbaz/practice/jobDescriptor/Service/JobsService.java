@@ -1,21 +1,24 @@
 package com.arbaz.practice.jobDescriptor.Service;
 
 import com.arbaz.practice.jobDescriptor.Dtos.Job;
+import com.arbaz.practice.jobDescriptor.Dtos.LogMetadataResponseDto;
 import com.arbaz.practice.jobDescriptor.Dtos.ResponseDto;
+import com.arbaz.practice.jobDescriptor.Entity.IdChunk;
 import com.arbaz.practice.jobDescriptor.Entity.JobEntity;
 import com.arbaz.practice.jobDescriptor.Enums.StatusDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.PathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.io.File;
-import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 @Service
 @RequiredArgsConstructor
@@ -60,38 +63,39 @@ public class JobsService {
             return StatusDetails.INVALID;
         }
     }
-
-    public SseEmitter getLogs(UUID runId){
+    public ResponseEntity<?> getLogs(UUID runId , Long chunkId){
         try{
-            List<Path> allChunksPath = fileOperationService.getAllChunks(runId);
-            SseEmitter emitter = new SseEmitter();
-            // I do not want to send the data in out of ordering manner
-            // If i have a frontend also then i can send the data in any manner
-            // and in frontend --> it will sort and display accordingly
-            // Slow Process hai
-            ExecutorService executorService = Executors.newSingleThreadExecutor();
-            executorService.submit(() -> {
-                try {
-                    // Opens all the file and then send it to the client
-                    for (Path path : allChunksPath) {
-                        String content = Files.readString(path);
-                        emitter.send(SseEmitter.event()
-                                .name("log")
-                                .data(content));
-                    }
+            Path chunkPath = fileOperationService.getChunk(runId, chunkId);
+            Resource resource = new PathResource(chunkPath);
 
-                    emitter.complete();
-
-                } catch (Exception e) {
-                    emitter.completeWithError(e);
-                }
-            });
-
-            return emitter;
+            return ResponseEntity.ok()
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .header(
+                            HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"" + chunkPath.getFileName() + "\""
+                    )
+                    .body(resource);
         }
-        catch(Exception e){
-            throw new RuntimeException(e.getMessage());
+        catch(IOException e){
+            return logsNotCompletedResponse();
         }
+    }
+    public ResponseEntity<?> getLogsMetadata(UUID runId) {
+        Optional<IdChunk> chunkDetails = dbOperationService.getChunkDetails(runId);
+        if (chunkDetails.isEmpty()) {
+            return logsNotCompletedResponse();
+        }
+
+        return ResponseEntity.ok(new LogMetadataResponseDto(
+                runId,
+                chunkDetails.get().getTotalChunks()
+        ));
+    }
+
+    private ResponseEntity<Map<String, String>> logsNotCompletedResponse() {
+        return ResponseEntity.status(201).body(Map.of(
+                "message", "logs are not completed yet"
+        ));
     }
 
 

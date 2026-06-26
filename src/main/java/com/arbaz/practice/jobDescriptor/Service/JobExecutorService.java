@@ -72,7 +72,8 @@ public class JobExecutorService {
             processBuilder.redirectErrorStream(true);
             Process process = processBuilder.start();
 
-            writeProcessOutputToChunks(runId, process.getInputStream());
+            int totalChunks = writeProcessOutputToChunks(runId, process.getInputStream());
+            dbOperationService.saveTotalChunks(runId, totalChunks);
 
             // Updating the status
             int exitCode = process.waitFor();
@@ -89,7 +90,7 @@ public class JobExecutorService {
         }
     }
 
-    private void writeProcessOutputToChunks(UUID runId, InputStream processOutput) throws IOException {
+    private int writeProcessOutputToChunks(UUID runId, InputStream processOutput) throws IOException {
         Path outputDirectory = Path.of(OUTPUT_DIRECTORY.toUri());
         Path runDirectory = outputDirectory.resolve(String.valueOf(runId));
         Files.createDirectories(runDirectory);
@@ -126,6 +127,8 @@ public class JobExecutorService {
         finally {
             currentChunkOutput.close();
         }
+
+        return chunkNumber;
     }
 
     private OutputStream openChunkFile(UUID runId, int chunkNumber , Path runDirectory) throws IOException {

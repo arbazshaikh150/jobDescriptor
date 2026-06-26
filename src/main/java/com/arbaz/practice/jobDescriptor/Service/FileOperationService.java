@@ -34,5 +34,19 @@ public class FileOperationService {
         }
     }
 
+    public Path getChunk(UUID runId, Long chunkId) throws IOException {
+        if (chunkId == null || chunkId < 1) {
+            throw new IOException("invalid chunk id");
+        }
+
+        Path runDirectory = OUTPUT_DIRECTORY.resolve(runId.toString());
+        Path chunkPath = runDirectory.resolve("chunk_" + chunkId + ".txt");
+
+        if (!Files.exists(chunkPath) || !Files.isRegularFile(chunkPath)) {
+            throw new IOException("chunk file doesn't exist");
+        }
+
+        return chunkPath;
+    }
 
 }

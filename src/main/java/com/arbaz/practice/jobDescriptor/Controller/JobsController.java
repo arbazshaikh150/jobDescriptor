@@ -2,13 +2,10 @@ package com.arbaz.practice.jobDescriptor.Controller;
 
 import com.arbaz.practice.jobDescriptor.Dtos.RequestDto;
 import com.arbaz.practice.jobDescriptor.Dtos.ResponseDto;
-import com.arbaz.practice.jobDescriptor.Entity.JobEntity;
 import com.arbaz.practice.jobDescriptor.Enums.StatusDetails;
 import com.arbaz.practice.jobDescriptor.Service.JobsService;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 import java.util.UUID;
@@ -52,9 +49,14 @@ public class JobsController {
         }
     }
 
-    @GetMapping(value = "/tasks/{id}/logs" , produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public @ResponseBody SseEmitter getLogs(@PathVariable("id") UUID runId) {
-            return jobsService.getLogs(runId);
+    @GetMapping("/tasks/{id}/logs/metadata")
+    public @ResponseBody ResponseEntity<?> getLogsMetadata(@PathVariable("id") UUID runId) {
+        return jobsService.getLogsMetadata(runId);
+    }
+
+    @GetMapping(value = "/tasks/{id}/logs/{chunk}")
+    public @ResponseBody ResponseEntity<?> getLogs(@PathVariable("id") UUID runId , @PathVariable("chunk") Long chunkId) {
+            return jobsService.getLogs(runId , chunkId);
     }
 
 }
